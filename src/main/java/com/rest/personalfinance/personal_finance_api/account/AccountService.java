@@ -1,6 +1,6 @@
 package com.rest.personalfinance.personal_finance_api.account;
 
-import aj.org.objectweb.asm.commons.Remapper;
+import com.rest.personalfinance.personal_finance_api.WithdrawalService;
 import com.rest.personalfinance.personal_finance_api.account.dto.CreateAccountRequest;
 import com.rest.personalfinance.personal_finance_api.account.dto.UpdateAccountPatchRequest;
 import com.rest.personalfinance.personal_finance_api.account.dto.UpdateAccountRequest;
@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,9 +16,11 @@ import java.util.Optional;
 public class AccountService {
 
     private final AccountRepository accountRepository;
+    private final WithdrawalService withdrawalService;
 
-    public AccountService(AccountRepository accountRepository) {
+    public AccountService(AccountRepository accountRepository, WithdrawalService withdrawalService) {
         this.accountRepository = accountRepository;
+        this.withdrawalService = withdrawalService;
     }
 
     public Account create(CreateAccountRequest request) {
@@ -82,5 +85,20 @@ public class AccountService {
 
         accountRepository.delete(account.get());
         return true;
+    }
+
+    public Account withdraw(Long accountId, BigDecimal amount) {
+
+        Account account = findById(accountId)
+                .orElseThrow(() -> new AccountNotFoundException(accountId));
+
+        BigDecimal newBalance = withdrawalService.withdraw(
+                account.getBalance(),
+                amount
+        );
+
+        account.setBalance(newBalance);
+
+        return accountRepository.save(account);
     }
 }
